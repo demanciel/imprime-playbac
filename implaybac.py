@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
-"""Prépare les doubles pages intérieures d'une publication pour l'impression sur A4.
-Réalisé avec ChatGPT et GPT 6.2 Sol pour 35,7 crédits, retravaillé par le développeur.
+"""Prépare un PDF pour l'impression d'une publication sur des feuilles A4.
+
+Ce script s'utilise pour préparer un PDF en vue de son impression sur des feuilles A4 
+lorsque les pages intérieures sont en double page (paysage) alors que la première et
+la dernière page sont en portrait.
+
+Les pages de couverture (première et dernière) sont conservées telles quelles.
+Par défaut, chaque page intérieure est tournée et placée sur une page A4 portrait.
+
+Avec l'option --decoupe, chaque page intérieure est séparée en deux moitiés, placées
+successivement sur des pages A4 portrait sans rotation.
+
+Ainsi, le pdf peut être imprimé correctement sur des feuilles A4, avec les pages 
+intérieures adaptées au format portrait.
+
+Le script prend en entrée un ou plusieurs fichiers PDF et produit un nouveau PDF
+sans écrasement des pdf originaux.
 """
 
 import argparse
@@ -54,17 +69,20 @@ def convertir(source, destination, decoupe):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
-        "--rotation", action="store_true", help="double page tournée à gauche, en A4 portrait (défaut)"
+        "--rotation", action="store_true", help="doubles pages tournées de 90° à gauche, réduites en A4 portrait (défaut)"
     )
     modes.add_argument(
         "--decoupe", action="store_true",
-        help="moitié gauche puis droite, chacune en A4 portrait sans rotation"
+        help="doubles pages découpées en moitié gauche puis droite, chacune en A4 portrait"
     )
     parser.add_argument("pdf", nargs="+", type=Path, help="PDF à traiter")
-    parser.add_argument("-o", "--sortie", type=Path, help="nom du PDF produit (une seule entrée)")
+    parser.add_argument("-o", "--sortie", type=Path, help="nom du PDF produit (uniquement quand un seul fichier pdf en entrée)")
     args = parser.parse_args()
     if args.sortie is not None and len(args.pdf) != 1:
         parser.error("--sortie nécessite exactement un PDF en entrée")
