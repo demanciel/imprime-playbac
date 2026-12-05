@@ -28,12 +28,20 @@ except ImportError as error:
 
 
 POINTS_PAR_MM = 72 / 25.4
-A4_PORTRAIT = (210 * POINTS_PAR_MM, 297 * POINTS_PAR_MM)
+A4_LARGEUR = 210 * POINTS_PAR_MM
+A4_HAUTEUR = 297 * POINTS_PAR_MM
 
 
-def ajouter_page_a4(sortie, page, zone, format_a4, rotation):
-    largeur, hauteur = format_a4
-    cible = sortie.new_page(width=largeur, height=hauteur)
+def ajouter_page_a4(sortie, page, zone, rotation):
+    """Ajoute une page A4 au document de sortie avec le contenu de la page source.
+
+    Args:
+        sortie: Document PyMuPDF de sortie.
+        page: Page source à ajouter.
+        zone: Zone de la page source à inclure.
+        rotation: Rotation à appliquer à la page source.
+    """
+    cible = sortie.new_page(width=A4_LARGEUR, height=A4_HAUTEUR)
     if page.get_contents():
         cible.show_pdf_page(
             cible.rect, page.parent, page.number, clip=zone, rotate=rotation
@@ -41,6 +49,13 @@ def ajouter_page_a4(sortie, page, zone, format_a4, rotation):
 
 
 def convertir(source, destination, decoupe):
+    """Convertit un PDF source en un PDF adapté à l'impression A4.
+
+    Args:
+        source: Chemin vers le PDF source.
+        destination: Chemin vers le PDF de sortie.
+        decoupe: Booléen indiquant si les pages doivent être découpées en deux.
+    """
     with pymupdf.open(source) as document, pymupdf.open() as sortie:
         if not document.is_pdf or not document.page_count:
             raise ValueError(f"PDF vide ou invalide : {source}")
@@ -54,21 +69,24 @@ def convertir(source, destination, decoupe):
 
             if page.rotation:
                 page.remove_rotation()
+
             zone = page.rect
+
             if not decoupe:
-                ajouter_page_a4(sortie, page, zone, A4_PORTRAIT, 90)
+                ajouter_page_a4(sortie, page, zone, 90)
                 continue
 
             milieu = (zone.x0 + zone.x1) / 2
             for gauche, droite in ((zone.x0, milieu), (milieu, zone.x1)):
                 moitie = pymupdf.Rect(gauche, zone.y0, droite, zone.y1)
-                ajouter_page_a4(sortie, page, moitie, A4_PORTRAIT, 0)
+                ajouter_page_a4(sortie, page, moitie, 0)
 
         with destination.open("xb") as fichier:
             sortie.save(fichier, garbage=3, deflate=True)
 
 
 def main():
+    """Point d'entrée du script."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -83,11 +101,14 @@ def main():
     )
     parser.add_argument("pdf", nargs="+", type=Path, help="PDF à traiter")
     parser.add_argument("-o", "--sortie", type=Path, help="nom du PDF produit (uniquement quand un seul fichier pdf en entrée)")
+
     args = parser.parse_args()
+
     if args.sortie is not None and len(args.pdf) != 1:
         parser.error("--sortie nécessite exactement un PDF en entrée")
 
     suffixe = "decoupe" if args.decoupe else "portrait"
+    
     for source in args.pdf:
         destination = args.sortie or source.with_name(f"{source.stem}-{suffixe}.pdf")
         try:
